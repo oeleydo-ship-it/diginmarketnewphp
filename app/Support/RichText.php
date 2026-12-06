@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Dom\HTMLDocument;
 use DOMDocument;
 use DOMElement;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
@@ -10,7 +11,25 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class RichText
 {
+    /**
+     * Longest sanitized rich-text HTML a listing may store, in characters.
+     */
+    public const MAX_HTML_LENGTH = 150_000;
+
+    /**
+     * Largest raw HTML accepted for sanitizing, in bytes. It is higher than
+     * MAX_HTML_LENGTH so markup the sanitizer strips (pasted styles, inline
+     * base64 images) does not count, but input above it is rejected rather
+     * than silently truncated.
+     */
+    public const MAX_INPUT_BYTES = 1_000_000;
+
     private static ?HtmlSanitizer $sanitizer = null;
+
+    public static function exceedsInputLimit(?string $html): bool
+    {
+        return strlen((string) $html) > self::MAX_INPUT_BYTES;
+    }
 
     public static function sanitize(?string $html): string
     {
@@ -55,7 +74,7 @@ class RichText
 
         $config = (new HtmlSanitizerConfig)
             ->defaultAction(HtmlSanitizerAction::Block)
-            ->withMaxInputLength(100_000)
+            ->withMaxInputLength(self::MAX_INPUT_BYTES)
             ->allowLinkSchemes(['http', 'https', 'mailto'])
             ->allowMediaSchemes(['http', 'https'])
             ->allowRelativeMedias()
@@ -93,7 +112,7 @@ class RichText
 
         // PHP < 8.4 lacks \Dom\HTMLDocument, which Symfony's default NativeParser
         // requires. Fall back to a classic DOMDocument parser on those runtimes.
-        $parser = class_exists(\Dom\HTMLDocument::class) ? null : new LegacyDomParser;
+        $parser = class_exists(HTMLDocument::class) ? null : new LegacyDomParser;
 
         return self::$sanitizer = new HtmlSanitizer($config, $parser);
     }
@@ -117,6 +136,7 @@ class RichText
 
             if (! self::safeImageSource($src)) {
                 $image->parentNode?->removeChild($image);
+
                 continue;
             }
 
