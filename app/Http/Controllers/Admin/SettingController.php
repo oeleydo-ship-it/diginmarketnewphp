@@ -107,6 +107,11 @@ class SettingController extends Controller
    'auth.facebook_client_id'=>['label'=>'Facebook app ID','group'=>'auth','type'=>'text','hint'=>'Valid OAuth redirect URI: /auth/facebook/callback'],
    'auth.facebook_client_secret'=>['label'=>'Facebook app secret','group'=>'auth','type'=>'password','encrypted'=>true],
   ]],
+  'security'=>['title'=>'Bot Protection','icon'=>'shield_person','fields'=>[
+   'security.turnstile_site_key'=>['label'=>'Cloudflare Turnstile site key','group'=>'security','type'=>'text','hint'=>'Free at dash.cloudflare.com → Turnstile. The human check appears on the sign-up form once both keys are saved (or set TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY in .env).'],
+   'security.turnstile_secret_key'=>['label'=>'Cloudflare Turnstile secret key','group'=>'security','type'=>'password','encrypted'=>true],
+   'security.blocked_email_domains'=>['label'=>'Extra blocked email domains','group'=>'security','type'=>'textarea','hint'=>'One domain per line, e.g. spammy-mail.com. Common throwaway inbox providers are already blocked at sign-up.'],
+  ]],
   'integrations'=>['title'=>'Integrations','icon'=>'extension','fields'=>[
    'integrations.tawk_property_id'=>['label'=>'Tawk.to property ID','group'=>'integrations','type'=>'text','hint'=>'From your tawk.to dashboard URL; leave blank to disable live chat.'],
    'integrations.tawk_widget_id'=>['label'=>'Tawk.to widget ID','group'=>'integrations','type'=>'text','hint'=>'Usually "default".'],

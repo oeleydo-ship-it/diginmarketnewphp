@@ -97,9 +97,9 @@ class AdminSettingsTest extends TestCase
  {
   Role::firstOrCreate(['slug'=>'customer'],['name'=>'Customer']);
   Setting::put('features.registration','0','features');
-  $this->post('/register',['name'=>'Blocked User','email'=>'blocked@example.test','password'=>'Password!234','password_confirmation'=>'Password!234'])->assertForbidden();
+  $this->post('/register',['name'=>'Blocked User','email'=>'blocked@example.test','password'=>'Password!234','password_confirmation'=>'Password!234'] + $this->registrationFormFields())->assertForbidden();
   Setting::put('features.registration','1','features');
-  $this->post('/register',['name'=>'Allowed User','email'=>'allowed@example.test','password'=>'Password!234','password_confirmation'=>'Password!234'])->assertRedirect('/dashboard');
+  $this->post('/register',['name'=>'Allowed User','email'=>'allowed@example.test','password'=>'Password!234','password_confirmation'=>'Password!234'] + $this->registrationFormFields())->assertRedirect('/dashboard');
  }
  public function test_disabling_registration_hides_signup_entry_points(): void
  {
