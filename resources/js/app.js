@@ -381,6 +381,30 @@ const uploadRichEditorImage = async (file) => {
     return payload.url;
 };
 
+const Delta = Quill.import('delta');
+
+// Uploads pasted or dropped image files one by one and inserts each at the drop/paste point.
+const insertUploadedRichEditorImages = async (quill, host, range, files) => {
+    host.classList.add('is-uploading');
+    let index = range.index;
+
+    try {
+        if (range.length) quill.deleteText(range.index, range.length, 'user');
+
+        for (const file of files) {
+            const url = await uploadRichEditorImage(file);
+            quill.insertEmbed(index, 'image', url, 'user');
+            index += 1;
+        }
+
+        quill.setSelection(index, 0, 'silent');
+    } catch (error) {
+        window.alert(error instanceof Error ? error.message : 'Image upload failed.');
+    } finally {
+        host.classList.remove('is-uploading');
+    }
+};
+
 const promptRichEditorImage = (quill, host) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -421,10 +445,22 @@ document.querySelectorAll('textarea[data-rich-editor]').forEach((textarea) => {
     host.append(surface);
 
     const locked = textarea.disabled;
+
+    // Quill owns validation of this field now: a required control that is hidden
+    // cannot show the browser's bubble, and keeping it filled meant re-copying the
+    // whole document into it on every keystroke. The server still requires it.
+    textarea.required = false;
+
     const quill = new Quill(surface, {
         theme: 'snow',
         readOnly: locked,
         modules: {
+            // Pasted or dropped image files go to the server like toolbar uploads,
+            // instead of Quill's default of inlining them as base64 data: URLs.
+            uploader: {
+                mimetypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+                handler: (range, files) => insertUploadedRichEditorImages(quill, host, range, files),
+            },
             toolbar: locked ? false : {
                 container: [
                     ['bold', 'italic', 'underline', 'strike'],
@@ -441,17 +477,42 @@ document.querySelectorAll('textarea[data-rich-editor]').forEach((textarea) => {
         },
     });
 
+    // Pasted HTML (Word, Google Docs, web pages) can carry images as inline
+    // data: URLs. The server strips them, so drop them here rather than
+    // carrying megabytes of base64 through the editor and the form post.
+    quill.clipboard.addMatcher('IMG', (node, delta) => (
+        /^\s*data:/i.test(node.getAttribute('src') || '') ? new Delta() : delta
+    ));
+
     if (textarea.value.trim()) {
         quill.root.innerHTML = textarea.value;
     }
 
+    // Copy the editor's HTML into the form field only when it is needed. Doing it
+    // on every text-change rewrote the whole document into the textarea per
+    // keystroke and forced a full re-layout of it, which froze typing once the
+    // description grew long.
     const sync = () => {
         textarea.value = quill.getText().trim() === '' ? '' : quill.root.innerHTML;
     };
 
-    quill.on('text-change', sync);
-    textarea.closest('form')?.addEventListener('submit', sync);
-    sync();
+    let syncTimer = null;
+    quill.on('text-change', () => {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(sync, 400);
+    });
+
+    textarea.closest('form')?.addEventListener('submit', (event) => {
+        clearTimeout(syncTimer);
+        sync();
+
+        if (!locked && textarea.value === '') {
+            event.preventDefault();
+            host.classList.add('is-invalid');
+            quill.focus();
+        }
+    });
+    quill.on('text-change', () => host.classList.remove('is-invalid'));
 });
 
 // Keep both marketplace and admin bells current when realtime broadcasting is available.
