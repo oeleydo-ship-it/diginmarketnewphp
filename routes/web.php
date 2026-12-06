@@ -235,6 +235,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/versions/{version}/reject', [ProductReviewController::class, 'rejectVersion'])->name('versions.reject');
         Route::get('/users', [UserDirectoryController::class, 'index'])->name('users.index');
         Route::put('/users/{user}/status', [UserDirectoryController::class, 'updateStatus'])->name('users.status');
+        Route::delete('/users/{user}', [UserDirectoryController::class, 'destroy'])->name('users.destroy');
         Route::post('/users/{user}/impersonate', [\App\Http\Controllers\ImpersonationController::class, 'start'])->name('users.impersonate');
         Route::post('/system/clear-earnings', [SystemHealthController::class, 'clearEarnings'])->name('system.clear-earnings');
         Route::post('/system/update', [SystemHealthController::class, 'update'])->name('system.update');
