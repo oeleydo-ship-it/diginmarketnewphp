@@ -90,7 +90,7 @@ Route::middleware('guest')->group(function () {
         }
         return view('auth.register');
     })->name('register');
-    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:6,1')->name('register.store');
+    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:register')->name('register.store');
     Route::get('/forgot-password', [\App\Http\Controllers\Auth\PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/forgot-password', [\App\Http\Controllers\Auth\PasswordResetController::class, 'email'])->middleware('throttle:6,1')->name('password.email');
     Route::get('/reset-password/{token}', [\App\Http\Controllers\Auth\PasswordResetController::class, 'reset'])->name('password.reset');
@@ -175,7 +175,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/read-all', [\App\Http\Controllers\Admin\NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('/sell/apply', [SellerApplicationController::class, 'create'])->name('seller.apply');
     Route::post('/sell/apply', [SellerApplicationController::class, 'store'])->middleware('verified')->name('seller.apply.store');
-    Route::middleware('role:seller')->prefix('seller')->name('seller.')->group(function () {
+    Route::middleware(['role:seller', 'verified'])->prefix('seller')->name('seller.')->group(function () {
         Route::get('/', \App\Http\Controllers\SellerDashboardController::class)->name('dashboard');
         Route::get('/sales', \App\Http\Controllers\SellerSalesController::class)->name('sales');
         Route::get('/customers', \App\Http\Controllers\SellerCustomerController::class)->name('customers');

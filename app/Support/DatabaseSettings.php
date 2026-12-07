@@ -72,6 +72,8 @@ class DatabaseSettings
             'auth.facebook_client_secret' => 'services.facebook.secret',
             'integrations.tawk_property_id' => 'services.tawk.property_id',
             'integrations.tawk_widget_id' => 'services.tawk.widget_id',
+            'security.turnstile_site_key' => 'services.turnstile.site_key',
+            'security.turnstile_secret_key' => 'services.turnstile.secret_key',
         ] as $key => $config) {
             if ($v = $value($key)) config([$config => $v]);
         }

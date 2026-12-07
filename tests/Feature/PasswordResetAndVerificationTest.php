@@ -50,7 +50,7 @@ class PasswordResetAndVerificationTest extends TestCase
   Notification::fake();
   \App\Models\Role::firstOrCreate(['slug' => 'customer'], ['name' => 'Customer']);
   \App\Models\Setting::put('features.email_verification', '1', 'features');
-  $this->post('/register', ['name' => 'New Buyer', 'email' => 'new@example.com', 'password' => 'Password-123456', 'password_confirmation' => 'Password-123456'])->assertRedirect();
+  $this->post('/register', ['name' => 'New Buyer', 'email' => 'new@example.com', 'password' => 'Password-123456', 'password_confirmation' => 'Password-123456'] + $this->registrationFormFields())->assertRedirect();
   Notification::assertSentTo(User::where('email', 'new@example.com')->firstOrFail(), VerifyEmail::class);
  }
 
@@ -60,7 +60,7 @@ class PasswordResetAndVerificationTest extends TestCase
   \App\Models\Role::firstOrCreate(['slug' => 'customer'], ['name' => 'Customer']);
   \App\Models\Setting::put('features.email_verification', '0', 'features');
 
-  $this->post('/register', ['name' => 'Fast Buyer', 'email' => 'fast@example.com', 'password' => 'Password-123456', 'password_confirmation' => 'Password-123456'])->assertRedirect(route('dashboard'));
+  $this->post('/register', ['name' => 'Fast Buyer', 'email' => 'fast@example.com', 'password' => 'Password-123456', 'password_confirmation' => 'Password-123456'] + $this->registrationFormFields())->assertRedirect(route('dashboard'));
 
   $user = User::where('email', 'fast@example.com')->firstOrFail();
   Notification::assertNotSentTo($user, VerifyEmail::class);

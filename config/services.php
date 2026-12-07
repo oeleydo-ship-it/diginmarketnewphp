@@ -61,6 +61,11 @@ return [
         'secret' => env('FACEBOOK_CLIENT_SECRET'),
     ],
 
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret_key' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
     'tawk' => [
         'property_id' => env('TAWK_PROPERTY_ID'),
         'widget_id' => env('TAWK_WIDGET_ID', 'default'),

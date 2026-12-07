@@ -2,8 +2,9 @@
 
 namespace App\Http\Middleware;
 
-use Closure;
 use App\Models\Setting;
+use App\Support\RegistrationGuard;
+use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -38,8 +39,12 @@ class SecurityHeaders
         $gaScript = $gaId ? ' https://www.googletagmanager.com https://www.google-analytics.com' : '';
         $gaConnect = $gaId ? ' https://www.google-analytics.com' : '';
 
+        // Cloudflare Turnstile (sign-up human check) loads its script and challenge iframe
+        // from challenges.cloudflare.com — allowed only while it is configured.
+        $turnstile = RegistrationGuard::turnstileEnabled() ? ' https://challenges.cloudflare.com' : '';
+
         // Google Fonts serves the marketplace typefaces (Inter, Geist, JetBrains Mono, Material Symbols).
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' {$themeHash}{$vite}{$tawkScript}{$gaScript}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com{$vite}{$tawkScript}; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com{$tawkScript}; connect-src 'self'{$vite}{$ws}{$tawkConnect}{$gaConnect}; frame-src https://www.youtube-nocookie.com https://player.vimeo.com{$tawkFrame}; frame-ancestors 'none'; form-action 'self' https://checkout.stripe.com; base-uri 'self'; object-src 'none'");
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' {$themeHash}{$vite}{$tawkScript}{$gaScript}{$turnstile}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com{$vite}{$tawkScript}; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com{$tawkScript}; connect-src 'self'{$vite}{$ws}{$tawkConnect}{$gaConnect}{$turnstile}; frame-src https://www.youtube-nocookie.com https://player.vimeo.com{$tawkFrame}{$turnstile}; frame-ancestors 'none'; form-action 'self' https://checkout.stripe.com; base-uri 'self'; object-src 'none'");
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
