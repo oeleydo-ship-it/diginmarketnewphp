@@ -6,6 +6,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -145,6 +146,48 @@ class User extends Authenticatable implements MustVerifyEmail
     public function collections(): HasMany
     {
         return $this->hasMany(ProductCollection::class);
+    }
+
+    /**
+     * Whether the account owns records that must outlive it: purchases, licenses, listings,
+     * payouts, reviews, support, refunds, disputes, subscriptions or affiliate earnings.
+     */
+    public function hasMarketplaceHistory(): bool
+    {
+        /** @var array<string, list<string>> $references */
+        $references = [
+            'orders' => ['user_id'],
+            'order_items' => ['seller_id'],
+            'licenses' => ['user_id'],
+            'downloads' => ['user_id'],
+            'products' => ['seller_id'],
+            'product_review_submissions' => ['submitted_by'],
+            'bundles' => ['seller_id'],
+            'coupons' => ['seller_id'],
+            'seller_wallets' => ['seller_id'],
+            'withdrawal_requests' => ['seller_id'],
+            'seller_subscriptions' => ['user_id'],
+            'reviews' => ['user_id'],
+            'comments' => ['user_id'],
+            'support_tickets' => ['user_id', 'seller_id'],
+            'support_messages' => ['user_id'],
+            'refund_requests' => ['user_id', 'seller_id'],
+            'disputes' => ['user_id', 'seller_id'],
+        ];
+
+        foreach ($references as $table => $columns) {
+            foreach ($columns as $column) {
+                if (DB::table($table)->where($column, $this->id)->exists()) {
+                    return true;
+                }
+            }
+        }
+
+        $affiliateProfileId = $this->affiliateProfile()->value('id');
+
+        return $affiliateProfileId !== null
+            && (DB::table('affiliate_earnings')->where('affiliate_profile_id', $affiliateProfileId)->exists()
+                || DB::table('orders')->where('affiliate_profile_id', $affiliateProfileId)->exists());
     }
 
     public function isActive(): bool
